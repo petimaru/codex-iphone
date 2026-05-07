@@ -18,6 +18,9 @@ const els = {
   approvalCount: $("#approvalCount"),
   messages: $("#messages"),
   messageCount: $("#messageCount"),
+  chatForm: $("#chatForm"),
+  chatInput: $("#chatInput"),
+  sendChat: $("#sendChat"),
   lanUrls: $("#lanUrls"),
   logs: $("#logs"),
   logCount: $("#logCount")
@@ -170,6 +173,49 @@ els.sendTask.addEventListener("click", async () => {
     alert(error.message);
   } finally {
     els.sendTask.disabled = false;
+  }
+});
+
+async function sendInstruction(instruction, button) {
+  if (!instruction) {
+    alert("Codexへのメッセージを書いてください。");
+    return null;
+  }
+  button.disabled = true;
+  try {
+    const data = await api("/api/task", {
+      method: "POST",
+      body: JSON.stringify({ instruction, runner: currentState?.activeRunner })
+    });
+    render(data.state);
+    return data;
+  } catch (error) {
+    alert(error.message);
+    return null;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+els.chatForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const instruction = els.chatInput.value.trim();
+  const data = await sendInstruction(instruction, els.sendChat);
+  if (data) {
+    els.chatInput.value = "";
+    els.chatInput.style.height = "";
+  }
+});
+
+els.chatInput.addEventListener("input", () => {
+  els.chatInput.style.height = "auto";
+  els.chatInput.style.height = `${Math.min(140, els.chatInput.scrollHeight)}px`;
+});
+
+els.chatInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    els.chatForm.requestSubmit();
   }
 });
 

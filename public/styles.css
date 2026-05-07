@@ -273,6 +273,26 @@ button,
   padding: 4px;
 }
 
+.chat-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.chat-composer textarea {
+  min-height: 48px;
+  max-height: 140px;
+  resize: none;
+}
+
+.chat-composer button {
+  min-width: 76px;
+}
+
 .message {
   display: grid;
   gap: 5px;
@@ -438,10 +458,14 @@ button,
   }
 
   .messages {
-    height: 36svh;
+    height: 28svh;
   }
 
   .message {
     max-width: 100%;
+  }
+
+  .chat-composer {
+    grid-template-columns: 1fr;
   }
 }
