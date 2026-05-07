@@ -2,12 +2,9 @@ const $ = (selector) => document.querySelector(selector);
 
 const els = {
   connectionStatus: $("#connectionStatus"),
-  runnerLabel: $("#runnerLabel"),
-  instruction: $("#instruction"),
-  sendTask: $("#sendTask"),
+  instructionRules: $("#instructionRules"),
+  saveRules: $("#saveRules"),
   startAppServer: $("#startAppServer"),
-  runnerApp: $("#runnerApp"),
-  runnerCli: $("#runnerCli"),
   githubRemote: $("#githubRemote"),
   commitMessage: $("#commitMessage"),
   saveGit: $("#saveGit"),
@@ -49,10 +46,8 @@ function render(state) {
     ? "App Server接続中"
     : "Web接続中";
   els.connectionStatus.classList.toggle("connected", true);
-  els.runnerLabel.textContent = state.activeRunner === "cli" ? "CLI保険案" : "App Server本命";
-  els.runnerApp.classList.toggle("selected", state.activeRunner === "app-server");
-  els.runnerCli.classList.toggle("selected", state.activeRunner === "cli");
 
+  els.instructionRules.value = state.settings.instructionRules || els.instructionRules.value || "";
   els.githubRemote.value = state.settings.githubRemote || els.githubRemote.value || "";
   els.gameUrl.value = state.settings.gameUrl || els.gameUrl.value || "";
   els.playLink.href = els.gameUrl.value || "#";
@@ -150,31 +145,12 @@ async function saveSettings() {
     method: "POST",
     body: JSON.stringify({
       gameUrl: els.gameUrl.value.trim(),
-      githubRemote: els.githubRemote.value.trim()
+      githubRemote: els.githubRemote.value.trim(),
+      instructionRules: els.instructionRules.value.trim()
     })
   });
   render(data.state);
 }
-
-els.sendTask.addEventListener("click", async () => {
-  const instruction = els.instruction.value.trim();
-  if (!instruction) {
-    alert("まずCodexへの指示を書いてください。");
-    return;
-  }
-  els.sendTask.disabled = true;
-  try {
-    const data = await api("/api/task", {
-      method: "POST",
-      body: JSON.stringify({ instruction, runner: currentState?.activeRunner })
-    });
-    render(data.state);
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    els.sendTask.disabled = false;
-  }
-});
 
 async function sendInstruction(instruction, button) {
   if (!instruction) {
@@ -185,7 +161,7 @@ async function sendInstruction(instruction, button) {
   try {
     const data = await api("/api/task", {
       method: "POST",
-      body: JSON.stringify({ instruction, runner: currentState?.activeRunner })
+      body: JSON.stringify({ instruction })
     });
     render(data.state);
     return data;
@@ -231,16 +207,20 @@ els.startAppServer.addEventListener("click", async () => {
   }
 });
 
-els.runnerApp.addEventListener("click", () => setRunner("app-server"));
-els.runnerCli.addEventListener("click", () => setRunner("cli"));
-
-async function setRunner(runner) {
-  const data = await api("/api/runner", {
-    method: "POST",
-    body: JSON.stringify({ runner })
-  });
-  render(data.state);
-}
+els.saveRules.addEventListener("click", async () => {
+  els.saveRules.disabled = true;
+  try {
+    const data = await api("/api/settings", {
+      method: "POST",
+      body: JSON.stringify({ instructionRules: els.instructionRules.value.trim() })
+    });
+    render(data.state);
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    els.saveRules.disabled = false;
+  }
+});
 
 els.saveSettings.addEventListener("click", async () => {
   try {

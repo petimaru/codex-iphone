@@ -88,7 +88,7 @@ h2 {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -144,6 +144,42 @@ input {
 textarea {
   min-height: 180px;
   resize: vertical;
+}
+
+details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+details summary::after {
+  content: "開く";
+  color: var(--accent-dark);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+details[open] summary {
+  margin-bottom: 12px;
+}
+
+details[open] summary::after {
+  content: "閉じる";
+}
+
+details small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 textarea:focus,
@@ -261,11 +297,11 @@ button,
 }
 
 .chat-panel {
-  min-height: 310px;
+  min-height: 520px;
 }
 
 .messages {
-  height: min(42svh, 440px);
+  height: min(58svh, 620px);
   overflow: auto;
   display: grid;
   align-content: start;
@@ -407,11 +443,11 @@ button,
   }
 
   .command-panel {
-    order: 1;
+    order: 2;
   }
 
   .chat-panel {
-    order: 2;
+    order: 1;
   }
 
   .approval-panel {
@@ -458,7 +494,7 @@ button,
   }
 
   .messages {
-    height: 28svh;
+    height: 46svh;
   }
 
   .message {

@@ -20,19 +20,19 @@
       <section class="layout">
         <div class="left-column">
           <section class="panel command-panel">
-            <div class="panel-title">
-              <h2>指示</h2>
-              <span id="runnerLabel">App Server</span>
-            </div>
-            <textarea id="instruction" rows="8" placeholder="例: 今作っているWebゲームの次のフェーズを実装して。変更内容を説明しながら進めて。"></textarea>
-            <div class="button-row">
-              <button id="sendTask" class="primary">実行</button>
-              <button id="startAppServer" class="secondary">App Server起動</button>
-            </div>
-            <div class="segmented">
-              <button id="runnerApp" class="selected">App Server本命</button>
-              <button id="runnerCli">CLI保険案</button>
-            </div>
+            <details>
+              <summary>
+                <span>
+                  <strong>固定ルール</strong>
+                  <small>毎回Codexに渡す前提</small>
+                </span>
+              </summary>
+              <textarea id="instructionRules" rows="7" placeholder="例: 変更前に説明する。小さく安全に進める。危険操作は確認する。"></textarea>
+              <div class="button-row">
+                <button id="saveRules" class="secondary">ルール保存</button>
+                <button id="startAppServer" class="secondary">App Server起動</button>
+              </div>
+            </details>
           </section>
 
           <section class="panel git-panel">
@@ -70,12 +70,12 @@
         <div class="right-column">
           <section class="panel chat-panel">
             <div class="panel-title">
-              <h2>チャット</h2>
+              <h2>今回の相談</h2>
               <span id="messageCount">0件</span>
             </div>
             <div id="messages" class="messages empty">まだ会話はありません。</div>
             <form id="chatForm" class="chat-composer">
-              <textarea id="chatInput" rows="2" placeholder="続けてCodexに話しかける"></textarea>
+              <textarea id="chatInput" rows="2" placeholder="今回やりたいことをCodexに相談する"></textarea>
               <button id="sendChat" class="primary" type="submit">送信</button>
             </form>
           </section>

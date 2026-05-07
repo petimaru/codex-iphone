@@ -13,7 +13,6 @@ const CODEX_BIN = process.env.CODEX_BIN || "/Applications/Codex.app/Contents/Res
 
 const state = {
   startedAt: new Date().toISOString(),
-  activeRunner: "app-server",
   logs: [],
   messages: [],
   tasks: [],
@@ -21,10 +20,9 @@ const state = {
   settings: {
     projectDir: ROOT,
     gameUrl: "",
-    githubRemote: ""
-  },
-  cli: {
-    running: false
+    githubRemote: "",
+    instructionRules:
+      "このチャットでは、ユーザーはプログラミング初心者です。変更前に何を変えるか短く説明し、小さく安全に進めてください。ファイル削除、外部公開、npm install、GitHub pushなど重要操作は必ず確認してください。"
   },
   appServer: {
     process: null,
@@ -104,14 +102,12 @@ function broadcast(payload) {
 function publicState() {
   return {
     startedAt: state.startedAt,
-    activeRunner: state.activeRunner,
     lanUrls: getLanUrls(),
     logs: state.logs.slice(-160),
     messages: state.messages.slice(-80),
     tasks: state.tasks.slice(-20),
     pendingApprovals: state.pendingApprovals,
     settings: state.settings,
-    cli: state.cli,
     appServer: {
       connected: state.appServer.connected,
       initialized: state.appServer.initialized,
@@ -201,41 +197,6 @@ function runCommand(label, command, args, options = {}) {
   });
 }
 
-async function runCliTask(instruction) {
-  if (state.cli.running) throw new Error("CLI runner is already running.");
-  state.cli.running = true;
-  const task = {
-    id: `task-${Date.now()}`,
-    runner: "cli",
-    instruction,
-    status: "running",
-    startedAt: new Date().toISOString()
-  };
-  state.tasks.push(task);
-  addMessage("user", instruction, task.id);
-  broadcast({ type: "state", state: publicState() });
-
-  const args = [
-    "exec",
-    "--cd",
-    state.settings.projectDir,
-    "--sandbox",
-    "workspace-write",
-    "--ask-for-approval",
-    "never",
-    instruction
-  ];
-
-  const result = await runCommand("codex-cli", CODEX_BIN, args, { cwd: state.settings.projectDir });
-  addMessage("assistant", (result.stdout || result.stderr || "CLI実行が完了しました。").trim(), task.id).status =
-    result.ok ? "completed" : "failed";
-  task.status = result.ok ? "completed" : "failed";
-  task.finishedAt = new Date().toISOString();
-  state.cli.running = false;
-  broadcast({ type: "state", state: publicState() });
-  return task;
-}
-
 function jsonRpc(method, params) {
   const app = state.appServer;
   if (!app.ws || app.ws.readyState !== WebSocket.OPEN) {
@@ -256,7 +217,16 @@ function jsonRpc(method, params) {
 async function ensureAppServer() {
   const app = state.appServer;
   if (app.connected && app.initialized) return;
-  if (!app.process && !app.starting) {
+
+  if (!app.connected) {
+    try {
+      await connectAppServer();
+    } catch {
+      addLog("app-server", "既存のApp Serverに接続できないため、新しく起動します。");
+    }
+  }
+
+  if (!app.connected && !app.process && !app.starting) {
     app.starting = true;
     addLog("app-server", `Codex App Serverを起動します: ws://127.0.0.1:${APP_SERVER_PORT}`);
     app.process = spawn(CODEX_BIN, ["app-server", "--listen", `ws://127.0.0.1:${APP_SERVER_PORT}`], {
@@ -417,10 +387,14 @@ async function runAppServerTask(instruction) {
   addMessage("user", instruction, task.id);
   broadcast({ type: "state", state: publicState() });
 
+  const inputText = state.settings.instructionRules?.trim()
+    ? `固定ルール:\n${state.settings.instructionRules.trim()}\n\n今回の相談:\n${instruction}`
+    : instruction;
+
   await jsonRpc("turn/start", {
     threadId: state.appServer.threadId,
     cwd: state.settings.projectDir,
-    input: [{ type: "text", text: instruction }],
+    input: [{ type: "text", text: inputText }],
     approvalPolicy: "on-request",
     approvalsReviewer: "user"
   });
@@ -534,10 +508,6 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, state: publicState() });
     }
     if (url.pathname === "/api/runner" && req.method === "POST") {
-      const body = await readJson(req);
-      state.activeRunner = body.runner === "cli" ? "cli" : "app-server";
-      addLog("settings", `Codex連携方式: ${state.activeRunner}`);
-      broadcast({ type: "state", state: publicState() });
       return sendJson(res, 200, { ok: true, state: publicState() });
     }
     if (url.pathname === "/api/app-server/start" && req.method === "POST") {
@@ -545,11 +515,9 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, state: publicState() });
     }
     if (url.pathname === "/api/task" && req.method === "POST") {
-      const { instruction, runner } = await readJson(req);
+      const { instruction } = await readJson(req);
       if (!instruction?.trim()) return sendJson(res, 400, { ok: false, error: "指示が空です。" });
-      const task = (runner || state.activeRunner) === "cli"
-        ? await runCliTask(instruction.trim())
-        : await runAppServerTask(instruction.trim());
+      const task = await runAppServerTask(instruction.trim());
       return sendJson(res, 200, { ok: true, task, state: publicState() });
     }
     if (url.pathname === "/api/approval" && req.method === "POST") {
