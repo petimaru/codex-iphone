@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Codex Remote</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232563eb'/%3E%3Cpath d='M18 22h28v20H18z' fill='white'/%3E%3Cpath d='M24 28h16M24 34h10' stroke='%232563eb' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>Codex Remote</h1>
+          <p>自宅Wi-Fi内のiPhone/iPadからMac上のCodexへ指示を送る開発リモコン</p>
+        </div>
+        <div class="status-pill" id="connectionStatus">接続確認中</div>
+      </header>
+
+      <section class="layout">
+        <div class="left-column">
+          <section class="panel command-panel">
+            <div class="panel-title">
+              <h2>指示</h2>
+              <span id="runnerLabel">App Server</span>
+            </div>
+            <textarea id="instruction" rows="8" placeholder="例: 今作っているWebゲームの次のフェーズを実装して。変更内容を説明しながら進めて。"></textarea>
+            <div class="button-row">
+              <button id="sendTask" class="primary">実行</button>
+              <button id="startAppServer" class="secondary">App Server起動</button>
+            </div>
+            <div class="segmented">
+              <button id="runnerApp" class="selected">App Server本命</button>
+              <button id="runnerCli">CLI保険案</button>
+            </div>
+          </section>
+
+          <section class="panel git-panel">
+            <div class="panel-title">
+              <h2>GitHub保存</h2>
+              <span>remote URL方式</span>
+            </div>
+            <label>
+              GitHub remote URL
+              <input id="githubRemote" type="url" placeholder="git@github.com:you/repo.git" />
+            </label>
+            <label>
+              コミットメッセージ
+              <input id="commitMessage" type="text" value="Codex: remote development update" />
+            </label>
+            <button id="saveGit" class="danger">確認してGitHubへ保存</button>
+          </section>
+
+          <section class="panel play-panel">
+            <div class="panel-title">
+              <h2>テストプレイ</h2>
+              <span>iPhone/iPad Safari</span>
+            </div>
+            <label>
+              ゲームURL
+              <input id="gameUrl" type="url" placeholder="http://192.168.x.x:3000/game" />
+            </label>
+            <div class="button-row">
+              <button id="saveSettings" class="secondary">設定保存</button>
+              <a id="playLink" class="link-button" href="#" target="_blank" rel="noreferrer">開く</a>
+            </div>
+          </section>
+        </div>
+
+        <div class="right-column">
+          <section class="panel chat-panel">
+            <div class="panel-title">
+              <h2>チャット</h2>
+              <span id="messageCount">0件</span>
+            </div>
+            <div id="messages" class="messages empty">まだ会話はありません。</div>
+          </section>
+
+          <section class="panel approval-panel">
+            <div class="panel-title">
+              <h2>承認待ち</h2>
+              <span id="approvalCount">0件</span>
+            </div>
+            <div id="approvals" class="empty">今は承認待ちはありません。</div>
+          </section>
+
+          <section class="panel connection-panel">
+            <div class="panel-title">
+              <h2>接続情報</h2>
+              <span>Mac側</span>
+            </div>
+            <div id="lanUrls" class="url-list"></div>
+          </section>
+
+          <section class="panel log-panel">
+            <div class="panel-title">
+              <h2>Codexログ</h2>
+              <span id="logCount">0行</span>
+            </div>
+            <pre id="logs"></pre>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
